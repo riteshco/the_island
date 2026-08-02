@@ -20,7 +20,7 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    // glfwWindowHint(GLFW_RESIZABLE, GL_TRUE);
+    // glfwWindowHint(GLFW_RESIZABLE, GL_FALSE);
 
     GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "Hello Ritesh!", NULL, NULL);
     if (window == NULL) {
@@ -39,6 +39,21 @@ int main() {
         return -1;
     }
 
+    float vertices[] = {
+        0.0f, 0.5f, 0.0f,
+        -0.5f, -0.5f, 0.0f,
+        0.5f,-0.5f, 0.0f,
+    };
+    
+    unsigned int VBO;
+    glGenBuffers(1, &VBO);
+    
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    
+    // std::cout << glGetString(GL_VERSION) << std::endl;
+    
     // main loop
     while(!glfwWindowShouldClose(window)) {
         /* legacy openGL stuff (doesn't need glad and core_profile opengl 3.3 version setup for this stuff)
@@ -50,8 +65,12 @@ int main() {
         */
 
         processInput(window);
+        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        // GL_COLOR_BUFFER_BIT specifies the glClear function to clear the screen buffer with the color set by glClearColor
+        glClear(GL_COLOR_BUFFER_BIT);
+        
 
-        // main openGL content/renders goes here
+        // main openGL loop content/renders goes here
 
         glfwSwapBuffers(window);
         glfwPollEvents();
