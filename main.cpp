@@ -1,9 +1,15 @@
-#include <glad/glad.h>
+// #include <glad/glad.h>
+#include "include/glad/glad.h"
 #include <GLFW/glfw3.h>
 #include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 const unsigned int WINDOW_WIDTH = 800;
 const unsigned int WINDOW_HEIGHT = 600;
+
+const std::string SHADER_FILE_PATH = "./resources/shaders/basic.shader";
 
 void frame_buffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -13,6 +19,61 @@ void processInput(GLFWwindow* window) {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
     }
+}
+
+struct ShaderProgramSource {
+    std::string vertexSource;
+    std::string fragmentSource;
+};
+
+static ShaderProgramSource ParseShader(const std::string& filePath) {
+    std::ifstream stream(filePath);
+
+    enum class ShaderType {
+        NONE = -1,
+        VERTEX = 0,
+        FRAGMENT = 1,
+    };
+
+    std::string line;
+    std::stringstream ss[2];
+    ShaderType type = ShaderType::NONE;
+    while(std::getline(stream, line)) {
+        if(line.find("#shader") != std::string::npos) {
+            if(line.find("vertex") != std::string::npos) {
+                type = ShaderType::VERTEX;
+            } else if(line.find("fragment") != std::string::npos) {
+                type = ShaderType::FRAGMENT;
+            }
+        } else {
+            ss[(size_t)type] << line << "\n";
+        }
+    }
+
+    return { ss[0].str(), ss[1].str() };
+}
+
+static unsigned int CompileShader(unsigned int type, const std::string& source) {
+    unsigned int id{glCreateShader(type)};
+
+    const char* src = source.c_str();
+    glShaderSource(id, 1, &src, NULL);
+    glCompileShader(id);
+
+    int success;
+    glGetShaderiv(id, GL_COMPILE_STATUS, &success);
+    if(success == GL_FALSE) {
+        int length;
+        glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length);
+        char* message = new char[length * sizeof(char)];
+        glGetShaderInfoLog(id, length, NULL, message);
+        std::cout << "ERROR::SHADER::COMPILATION_FAILED to compile " << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << "shader\n";
+        std::cout << message << "\n";
+        glDeleteShader(id);
+        return 0;
+    }
+
+    return id;
 }
 
 int main() {
@@ -52,8 +113,29 @@ int main() {
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
     
+    // learnt by cherno
+    // glEnableVertexAttribArray(0);
+    // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float)*3, 0);
+
+    // const char* vertexShaderSource = "#version 330 core\n"
+    //     "layout (location = 0) in vec3 aPos;\n"
+    //     "void main() {\n"
+    //     "    gl_Postion = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+    //     "}\n";
+
+    // fetching shaders from shader file and then compiling both vertex and fragment shaders.
+    ShaderProgramSource shaders = ParseShader(SHADER_FILE_PATH);
+    unsigned int vertexShaderId = CompileShader(GL_VERTEX_SHADER, shaders.vertexSource);
+    unsigned int fragmentShaderId = CompileShader(GL_FRAGMENT_SHADER, shaders.fragmentSource);
+
+    // Creating the program object and linking both shaders to it.
+    unsigned int shaderProgram{glCreateProgram()};
+    glAttachShader(shaderProgram, vertexShaderId);
+    glAttachShader(shaderProgram, fragmentShaderId);
+    glLinkProgram(shaderProgram);
+
     // std::cout << glGetString(GL_VERSION) << std::endl;
-    
+
     // main loop
     while(!glfwWindowShouldClose(window)) {
         /* legacy openGL stuff (doesn't need glad and core_profile opengl 3.3 version setup for this stuff)
@@ -71,6 +153,7 @@ int main() {
         
 
         // main openGL loop content/renders goes here
+        // glDrawArrays(GL_TRIANGLES, 0, 3);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
