@@ -65,7 +65,7 @@ static unsigned int CompileShader(unsigned int type, const std::string& source) 
     if(success == GL_FALSE) {
         int length;
         glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length);
-        char* message = new char[length * sizeof(char)];
+        char* message = new char[length];
         glGetShaderInfoLog(id, length, NULL, message);
         std::cout << "ERROR::SHADER::COMPILATION_FAILED to compile " << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << "shader\n";
         std::cout << message << "\n";
@@ -99,65 +99,93 @@ int main() {
         std::cout << "Failed to initialize GLAD\n";
         return -1;
     }
-
+    
+    // fetching shaders from shader file and then compiling both vertex and fragment shaders.
+    ShaderProgramSource shaders = ParseShader(SHADER_FILE_PATH);
+    unsigned int vertexShaderId = CompileShader(GL_VERTEX_SHADER, shaders.vertexSource);
+    unsigned int fragmentShaderId = CompileShader(GL_FRAGMENT_SHADER, shaders.fragmentSource);
+    
+    // Creating the program object and linking both shaders to it.
+    unsigned int shaderProgram{glCreateProgram()};
+    glAttachShader(shaderProgram, vertexShaderId);
+    glAttachShader(shaderProgram, fragmentShaderId);
+    glLinkProgram(shaderProgram);
+    
+    int success;
+    glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
+    if(success == GL_FALSE) {
+        int length;
+        glGetProgramiv(shaderProgram, GL_INFO_LOG_LENGTH, &length);
+        char* message = new char[length];
+        glGetProgramInfoLog(shaderProgram, length, NULL, message);
+        std::cout << "ERROR::PROGRAM::LINKING failed!\n";
+        std::cout << message << "\n";
+        glDeleteProgram(shaderProgram);
+        return 0;
+    }
+    
+    
+    
+    glDeleteShader(vertexShaderId);
+    glDeleteShader(fragmentShaderId);
+    
     float vertices[] = {
         0.0f, 0.5f, 0.0f,
         -0.5f, -0.5f, 0.0f,
         0.5f,-0.5f, 0.0f,
     };
     
-    unsigned int VBO;
+    unsigned int VBO, VAO;
+    glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     
+    glBindVertexArray(VAO);
+    
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
+    
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
     
-    // learnt by cherno
-    // glEnableVertexAttribArray(0);
-    // glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float)*3, 0);
-
+    
     // const char* vertexShaderSource = "#version 330 core\n"
     //     "layout (location = 0) in vec3 aPos;\n"
     //     "void main() {\n"
     //     "    gl_Postion = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
     //     "}\n";
-
-    // fetching shaders from shader file and then compiling both vertex and fragment shaders.
-    ShaderProgramSource shaders = ParseShader(SHADER_FILE_PATH);
-    unsigned int vertexShaderId = CompileShader(GL_VERTEX_SHADER, shaders.vertexSource);
-    unsigned int fragmentShaderId = CompileShader(GL_FRAGMENT_SHADER, shaders.fragmentSource);
-
-    // Creating the program object and linking both shaders to it.
-    unsigned int shaderProgram{glCreateProgram()};
-    glAttachShader(shaderProgram, vertexShaderId);
-    glAttachShader(shaderProgram, fragmentShaderId);
-    glLinkProgram(shaderProgram);
-
+    
+    
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float)*3, 0);
+    glEnableVertexAttribArray(0);
+    
+    glBindVertexArray(0);
+    
     // std::cout << glGetString(GL_VERSION) << std::endl;
-
+    
     // main loop
     while(!glfwWindowShouldClose(window)) {
         /* legacy openGL stuff (doesn't need glad and core_profile opengl 3.3 version setup for this stuff)
-            glBegin(GL_TRIANGLES);
-            glVertex2d(0.0f, 0.5f);
-            glVertex2d(-0.5f, -0.5f);
-            glVertex2d(0.5f, -0.5f);
-            glEnd();
+        glBegin(GL_TRIANGLES);
+        glVertex2d(0.0f, 0.5f);
+        glVertex2d(-0.5f, -0.5f);
+        glVertex2d(0.5f, -0.5f);
+        glEnd();
         */
-
+        
         processInput(window);
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         // GL_COLOR_BUFFER_BIT specifies the glClear function to clear the screen buffer with the color set by glClearColor
         glClear(GL_COLOR_BUFFER_BIT);
         
-
+        
         // main openGL loop content/renders goes here
-        // glDrawArrays(GL_TRIANGLES, 0, 3);
+        glUseProgram(shaderProgram);
+        glBindVertexArray(VAO);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+
+    glDeleteProgram(shaderProgram);
 
     glfwTerminate();
     return 0;
