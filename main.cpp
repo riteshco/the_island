@@ -5,11 +5,28 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <assert.h>
+
+#define GLCALL(x) GLClearError();\
+    x;\
+    assert(GLLogCall());
 
 const unsigned int WINDOW_WIDTH = 800;
 const unsigned int WINDOW_HEIGHT = 600;
 
 const std::string SHADER_FILE_PATH = "./resources/shaders/basic.shader";
+
+void GLClearError() {
+    while(glGetError() != GL_NO_ERROR);
+}
+
+static bool GLLogCall() {
+    while(GLenum error = glGetError()) {
+        std::cout << "[OpenGL Error] : (" << error << ")" << std::endl;
+        return false;
+    }
+    return true;
+}
 
 void frame_buffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -124,21 +141,35 @@ int main() {
         return 0;
     }
     
-    
-    
     glDeleteShader(vertexShaderId);
     glDeleteShader(fragmentShaderId);
     
     float vertices[] = {
-        0.5f, 0.5f, 0.0f,
-        -0.5f, -0.5f, 0.0f,
-        0.5f,-0.5f, 0.0f,
-        -0.5f, 0.5f, 0.0f
+        // 0.5f, 0.5f, 0.0f,
+        // -0.5f, -0.5f, 0.0f,
+        // 0.5f,-0.5f, 0.0f,
+        // -0.5f, 0.5f, 0.0f
+
+        -0.75f, 0.25f, 0.0f,
+        -0.75f, -0.25f, 0.0f,
+        -0.25f, 0.25f, 0.0f,
+        -0.25f, -0.25f, 0.0f,
+
+        0.75f, 0.25f, 0.0f,
+        0.75f, -0.25f, 0.0f,
+        0.25f, 0.25f, 0.0f,
+        0.25f, -0.25f, 0.0f,
+
     };
     
     unsigned int indices[] = {
+        // 0, 1, 2,
+        // 0, 1, 3,
         0, 1, 2,
-        0, 1, 3,
+        1, 2, 3,
+
+        4, 5, 6,
+        5, 6, 7
     };
     
     unsigned int VBO, VAO, EBO;
@@ -154,6 +185,7 @@ int main() {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     
+
     // const char* vertexShaderSource = "#version 330 core\n"
     //     "layout (location = 0) in vec3 aPos;\n"
     //     "void main() {\n"
@@ -167,7 +199,6 @@ int main() {
     glBindVertexArray(0);
     
     // std::cout << glGetString(GL_VERSION) << std::endl;
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     
     // main loop
     while(!glfwWindowShouldClose(window)) {
@@ -188,6 +219,11 @@ int main() {
         // main openGL loop content/renders goes here
         glUseProgram(shaderProgram);
         glBindVertexArray(VAO);
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        GLCALL(glDrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_INT, 0));
+
+
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         // glDrawArrays(GL_TRIANGLES, 0, 3);
 
