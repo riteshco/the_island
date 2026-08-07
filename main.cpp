@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <assert.h>
+#include <cmath>
 
 #define GLCALL(x) GLClearError();\
     x;\
@@ -145,31 +146,32 @@ int main() {
     glDeleteShader(fragmentShaderId);
     
     float vertices[] = {
-        // 0.5f, 0.5f, 0.0f,
-        // -0.5f, -0.5f, 0.0f,
-        // 0.5f,-0.5f, 0.0f,
-        // -0.5f, 0.5f, 0.0f
+        0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f,
+        -0.5f, -0.5f, 0.0f, 0.0f, 1.0f, 0.0f,
+        0.5f,-0.5f, 0.0f, 0.0f, 0.0f, 1.0f,
+        -0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 1.0f,
 
-        -0.75f, 0.25f, 0.0f,
-        -0.75f, -0.25f, 0.0f,
-        -0.25f, 0.25f, 0.0f,
-        -0.25f, -0.25f, 0.0f,
+        // -0.75f, 0.25f, 0.0f,
+        // -0.75f, -0.25f, 0.0f,
+        // -0.25f, 0.25f, 0.0f,
+        // -0.25f, -0.25f, 0.0f,
 
-        0.75f, 0.25f, 0.0f,
-        0.75f, -0.25f, 0.0f,
-        0.25f, 0.25f, 0.0f,
-        0.25f, -0.25f, 0.0f,
+        // 0.75f, 0.25f, 0.0f,
+        // 0.75f, -0.25f, 0.0f,
+        // 0.25f, 0.25f, 0.0f,
+        // 0.25f, -0.25f, 0.0f,
 
     };
     
     unsigned int indices[] = {
-        // 0, 1, 2,
-        // 0, 1, 3,
         0, 1, 2,
-        1, 2, 3,
+        // 0, 1, 3,
 
-        4, 5, 6,
-        5, 6, 7
+        // 0, 1, 2,
+        // 1, 2, 3,
+
+        // 4, 5, 6,
+        // 5, 6, 7
     };
     
     unsigned int VBO, VAO, EBO;
@@ -193,9 +195,12 @@ int main() {
     //     "}\n";
     
     
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float)*3, 0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float)*6, 0);
     glEnableVertexAttribArray(0);
     
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*) (3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
     glBindVertexArray(0);
     
     // std::cout << glGetString(GL_VERSION) << std::endl;
@@ -218,13 +223,20 @@ int main() {
         
         // main openGL loop content/renders goes here
         glUseProgram(shaderProgram);
+
+        // float timeValue = glfwGetTime();
+        // float greenValue = (sin(timeValue)/ 2.0f) + 0.5f;
+        // float redValue = (cos(timeValue) / 1.5f) + 0.2f;
+        // float blueValue = (tan(timeValue) / 2.0f) + 0.3f;
+        // int verColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+        // glUniform4f(verColorLocation, redValue, greenValue, blueValue, 1.0f);
         glBindVertexArray(VAO);
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
         GLCALL(glDrawElements(GL_TRIANGLES, 12, GL_UNSIGNED_INT, 0));
 
 
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        // glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        // glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         // glDrawArrays(GL_TRIANGLES, 0, 3);
 
         glfwSwapBuffers(window);

@@ -2,16 +2,22 @@
 #version 330 core
 
 layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aColor;
+
+out vec3 ourColor;
 
 void main() {
     gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
+    ourColor = aColor;
 }
 
 #shader fragment
 #version 330 core
 
 out vec4 Fragcolor;
+in vec3 ourColor;
+// uniform vec4 ourColor;
 
 void main() {
-    Fragcolor = vec4(1.0f, 0.1f, 0.2f, 1.0f);
+    Fragcolor = vec4(ourColor, 1.0f);
 }
