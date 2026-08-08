@@ -124,9 +124,10 @@ int main() {
     stbi_set_flip_vertically_on_load(true);
 
     int width, height, nrChannels;
-    unsigned char *data = stbi_load("resources/textures/obama_face.png", &width, &height, &nrChannels, 0);
+    unsigned char *data = stbi_load("resources/textures/kartik_face.png", &width, &height, &nrChannels, 0);
     if(data) {
         GLenum format = (nrChannels == 4) ? GL_RGBA : GL_RGB;
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
     } else {
@@ -143,16 +144,28 @@ int main() {
     while(!glfwWindowShouldClose(window)) {
         
         processInput(window);
-        glClearColor(0.3f, 0.1f, 0.08f, 1.0f);
+        // glClearColor(0.3f, 0.1f, 0.08f, 1.0f);
         // GL_COLOR_BUFFER_BIT specifies the glClear function to clear the screen buffer with the color set by glClearColor
-        glClear(GL_COLOR_BUFFER_BIT);
+        // glClear(GL_COLOR_BUFFER_BIT);
         
         // main openGL loop content/renders goes here
-        glm::mat4 trans = glm::mat4(1.0f);
-        trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0, 0.0, 0.1));
+        glm::mat4 model = glm::mat4(1.0f);
+        glm::mat4 view = glm::mat4(1.0f);
+        glm::mat4 projection;
+        
+        model = glm::rotate(model, glm::radians(-55.0f), glm::vec3(1.0f, 0.0f, 0.0f)); 
+        // note that we're translating the scene in the reverse direction of where we want to move
+        view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f)); 
+        projection = glm::perspective(glm::radians(45.0f), 800.0f / 600.0f, 0.1f, 100.0f);
     
-        unsigned int transloc = glGetUniformLocation(shaderProgram.ID, "transform");
-        glUniformMatrix4fv(transloc, 1, GL_FALSE, glm::value_ptr(trans));
+    
+        int modelLoc = glGetUniformLocation(shaderProgram.ID, "model");
+        int viewLoc = glGetUniformLocation(shaderProgram.ID, "view");
+        int projectionLoc = glGetUniformLocation(shaderProgram.ID, "projection");
+        
+        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(projectionLoc, 1, GL_FALSE, glm::value_ptr(projection));
         
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
