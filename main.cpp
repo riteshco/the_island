@@ -1,6 +1,10 @@
 #include "include/glad/glad.h"
 #include <GLFW/glfw3.h>
 #include "shader.h"
+#include "include/glm/glm.hpp"
+#include "include/glm/gtc/matrix_transform.hpp"
+#include "include/glm/gtc/type_ptr.hpp"
+
 #include <iostream>
 #include <string>
 #include <assert.h>
@@ -116,6 +120,8 @@ int main() {
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    
+    stbi_set_flip_vertically_on_load(true);
 
     int width, height, nrChannels;
     unsigned char *data = stbi_load("resources/textures/obama_face.png", &width, &height, &nrChannels, 0);
@@ -129,17 +135,25 @@ int main() {
     stbi_image_free(data);
 
     shaderProgram.use();
-    glUniform1i(glGetUniformLocation(shaderProgram.ID, "texture1"), 0);
+    shaderProgram.setInt("texture1", 0);
 
+
+    
     // main loop
     while(!glfwWindowShouldClose(window)) {
         
         processInput(window);
-        glClearColor(0.5f, 0.3f, 0.2f, 1.0f);
+        glClearColor(0.3f, 0.1f, 0.08f, 1.0f);
         // GL_COLOR_BUFFER_BIT specifies the glClear function to clear the screen buffer with the color set by glClearColor
         glClear(GL_COLOR_BUFFER_BIT);
         
         // main openGL loop content/renders goes here
+        glm::mat4 trans = glm::mat4(1.0f);
+        trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0, 0.0, 0.1));
+    
+        unsigned int transloc = glGetUniformLocation(shaderProgram.ID, "transform");
+        glUniformMatrix4fv(transloc, 1, GL_FALSE, glm::value_ptr(trans));
+        
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
         shaderProgram.use();
